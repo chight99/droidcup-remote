@@ -1,0 +1,157 @@
+// @ts-check
+// The remote: draws the buttons, sends their commands and shows what happens.
+import { ICONS } from './icons.js';
+import { KEYS, STOP } from './keys.js';
+import { Link } from './link.js';
+/** @typedef {import('./keys.js').Key} Key */
+
+const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const connect = /** @type {HTMLButtonElement} */ ($('connect'));
+const showAll = /** @type {HTMLButtonElement} */ ($('show-all'));
+
+/** The button that is held to walk. @type {{key: Key, element: HTMLElement} | null} */
+let held = null;
+/** The link broke while the robot was walking, so it may still walk. */
+let mayWalk = false;
+let isBusy = false;
+
+const link = new Link(() => {
+  if (held) mayWalk = true;
+  letGo(false);
+  if (mayWalk) say('Connection lost while walking. Hold the robot, then connect again to stop it', true);
+  else say('Connection lost. Connect again', true);
+  update();
+});
+
+/** @param {string} text @param {boolean} [isBad] */
+function say(text, isBad = false) {
+  $('status').textContent = text;
+  $('status').classList.toggle('bad', isBad);
+}
+
+function update() {
+  connect.disabled = isBusy;
+  connect.textContent = isBusy ? 'Connecting\u2026' : link.isOpen ? 'Disconnect' : 'Connect robot';
+  connect.classList.toggle('on', link.isOpen);
+  showAll.hidden = isBusy || link.isOpen;
+  $('remote').classList.toggle('off', !link.isOpen);
+}
+
+/** @param {string} command */
+async function send(command) {
+  try {
+    await link.send(command);
+  } catch {
+    // A broken link is reported by link itself.
+  }
+}
+
+/** @param {Key} key @param {HTMLElement} element */
+function press(key, element) {
+  if (!link.isOpen) {
+    say('Connect the robot first', true);
+    return;
+  }
+  if (held) {
+    // While walking only Stop is accepted, so that no motion is cut off by the release.
+    if (key.press === STOP) letGo();
+    return;
+  }
+  element.classList.add('down');
+  say(key.action);
+  if (key.release) held = { key, element };
+  else setTimeout(() => element.classList.remove('down'), 150);
+  send(key.press);
+}
+
+/** Stop walking. @param {boolean} [tellRobot] */
+function letGo(tellRobot = true) {
+  if (!held) return;
+  const { key, element } = held;
+  held = null;
+  element.classList.remove('down');
+  if (!tellRobot) return;
+  say('Stopped');
+  send(/** @type {string} */ (key.release));
+}
+
+for (const [i, key] of KEYS.entries()) {
+  const element = document.createElement('button');
+  element.id = `key-${key.id}`;
+  element.className = 'key';
+  element.type = 'button';
+  element.style.gridArea = `${Math.floor(i / 3) + 1} / ${(i % 3) + 1}`;
+  element.title = key.release ? `${key.action} (hold)` : key.action;
+  element.setAttribute('aria-label', `${key.label}: ${element.title}`);
+  if (ICONS[key.id]) element.innerHTML = ICONS[key.id];
+  else element.textContent = key.label;
+
+  element.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    // Keep getting events when the finger slides off the button.
+    element.setPointerCapture(event.pointerId);
+    press(key, element);
+  });
+  const up = () => {
+    if (held?.element === element) letGo();
+  };
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) {
+    element.addEventListener(name, up);
+  }
+  const isPressKey = (/** @type {KeyboardEvent} */ event) => event.key === 'Enter' || event.key === ' ';
+  element.addEventListener('keydown', event => {
+    if (!isPressKey(event)) return;
+    event.preventDefault();
+    if (!event.repeat) press(key, element);
+  });
+  element.addEventListener('keyup', event => {
+    if (isPressKey(event)) up();
+  });
+  element.addEventListener('contextmenu', event => event.preventDefault());
+  $('keys').append(element);
+}
+
+// Never keep walking when the page is out of sight.
+window.addEventListener('blur', () => letGo());
+window.addEventListener('pagehide', () => letGo());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) letGo();
+});
+
+/** @param {boolean} all */
+async function open(all) {
+  isBusy = true;
+  update();
+  say('Choose the robot in the list');
+  try {
+    if (await link.connect(all)) {
+      if (mayWalk) await send(STOP);
+      mayWalk = false;
+      say('Connected');
+    } else {
+      say('No robot chosen');
+    }
+  } catch {
+    say('Could not connect. Check that the robot is on and no other phone or computer is using it', true);
+  }
+  isBusy = false;
+  update();
+}
+
+connect.addEventListener('click', async () => {
+  if (!link.isOpen) return open(false);
+  letGo();
+  await link.close();
+  say('Disconnected');
+  update();
+});
+showAll.addEventListener('click', () => open(true));
+
+update();
+if (!window.isSecureContext) {
+  connect.disabled = showAll.disabled = true;
+  say('Open this page with https, or on this computer with localhost', true);
+} else if (!Link.isSupported) {
+  connect.disabled = showAll.disabled = true;
+  say('This browser cannot reach the robot. Use Chrome on Android, Windows or Mac', true);
+}

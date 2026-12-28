@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:" />
+    <title>Droidcup Remote</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="css/remote.css" />
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="img/droidcup-logo.gif" alt="Droidcup" />
+      <h1>Remote</h1>
+    </header>
+    <main>
+      <div class="link">
+        <button id="connect" type="button">Connect robot</button>
+        <button id="show-all" type="button">Robot not in the list? Show all ports</button>
+      </div>
+      <p id="status" role="status">Turn on the robot, then connect</p>
+      <div id="remote" class="off">
+        <div id="keys">
+          <span class="cross tall"></span>
+          <span class="cross wide"></span>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

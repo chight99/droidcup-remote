@@ -1,0 +1,175 @@
+:root {
+  color-scheme: light;
+  --bg: #eef1f0;
+  --panel: #ffffff;
+  --line: #c9d1cf;
+  --ink: #17211f;
+  --ink-dim: #52605c;
+  --accent: #0b6158;
+  --danger: #b3191f;
+  --blue: #1f62b5;
+  /* One button. Everything on the remote scales with it, so that it fits any phone. */
+  --key: clamp(2.5rem, min(16.5vw, (100dvh - 11rem) / 10.3), 4.25rem);
+  font-family: 'Leelawadee UI', 'Noto Sans Thai', system-ui, sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+header img {
+  height: 1.25rem;
+}
+h1 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem 1rem;
+}
+.link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+.link button {
+  font: inherit;
+  cursor: pointer;
+}
+#connect {
+  min-width: 11rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+#connect.on {
+  background: var(--panel);
+  color: var(--accent);
+}
+#show-all {
+  min-height: 2rem;
+  border: 0;
+  background: none;
+  color: var(--ink-dim);
+  font-size: 0.8125rem;
+  text-decoration: underline;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+#status {
+  display: grid;
+  place-items: center;
+  max-width: 24rem;
+  min-height: 2.5rem;
+  margin: 0;
+  text-align: center;
+  line-height: 1.25;
+}
+#status.bad {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* The remote: brushed metal in a black case */
+#remote {
+  padding: calc(var(--key) * 0.13);
+  border-radius: calc(var(--key) * 0.6);
+  background: #1b1d1e;
+  box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 28%);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#keys {
+  display: grid;
+  grid-template-columns: repeat(3, var(--key));
+  grid-auto-rows: var(--key);
+  gap: calc(var(--key) * 0.3) calc(var(--key) * 0.62);
+  padding: calc(var(--key) * 0.5) calc(var(--key) * 0.42) calc(var(--key) * 0.6);
+  border-radius: calc(var(--key) * 0.48);
+  background: linear-gradient(160deg, #d9dad8, #b4b6b5 45%, #cfd0ce 75%, #a9abab);
+}
+.cross {
+  margin: calc(var(--key) * -0.13);
+  border-radius: calc(var(--key) * 0.24);
+  background: var(--blue);
+}
+.cross.tall {
+  grid-area: 2 / 2 / 5 / 3;
+}
+.cross.wide {
+  grid-area: 3 / 1 / 4 / 4;
+}
+.key {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--key) * 0.12);
+  background: linear-gradient(#34373a, #1d1f21);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 calc(var(--key) * 0.05) calc(var(--key) * 0.07) rgb(0 0 0 / 50%);
+  color: #fff;
+  font: 600 calc(var(--key) * 0.4) / 1 system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: none;
+}
+.key svg {
+  width: 62%;
+}
+#key-menu,
+#key-mode,
+#key-ok {
+  font-size: calc(var(--key) * 0.26);
+}
+#key-plus,
+#key-minus {
+  font-size: calc(var(--key) * 0.62);
+}
+#key-power,
+#key-mute {
+  border-radius: 50%;
+  background: linear-gradient(#dd4a43, #b52a26);
+}
+#key-mute {
+  background: linear-gradient(#1f8a5d, #0f6843);
+}
+.key.down {
+  transform: translateY(calc(var(--key) * 0.04));
+  filter: brightness(1.45);
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.off .key {
+  color: rgb(255 255 255 / 60%);
+}
