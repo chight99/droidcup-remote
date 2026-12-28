@@ -9,7 +9,7 @@
   --danger: #b3191f;
   --blue: #1f62b5;
   /* One button. Everything on the remote scales with it, so that it fits any phone. */
-  --key: clamp(2.5rem, min(16.5vw, (100dvh - 11rem) / 10.3), 4.25rem);
+  --key: clamp(2.5rem, min(16.5vw, (100dvh - 11.5rem) / 10.3), 4.25rem);
   font-family: 'Leelawadee UI', 'Noto Sans Thai', system-ui, sans-serif;
 }
 * {
@@ -70,7 +70,8 @@ main {
   background: var(--panel);
   color: var(--accent);
 }
-#show-all {
+#show-all,
+#use-serial {
   min-height: 2rem;
   border: 0;
   background: none;

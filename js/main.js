@@ -1,5 +1,6 @@
 // @ts-check
 // The remote: draws the buttons, sends their commands and shows what happens.
+import { NoServiceError } from './ble.js';
 import { ICONS } from './icons.js';
 import { KEYS, STOP } from './keys.js';
 import { Link } from './link.js';
@@ -8,6 +9,7 @@ import { Link } from './link.js';
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const connect = /** @type {HTMLButtonElement} */ ($('connect'));
 const showAll = /** @type {HTMLButtonElement} */ ($('show-all'));
+const useSerial = /** @type {HTMLButtonElement} */ ($('use-serial'));
 
 /** The button that is held to walk. @type {{key: Key, element: HTMLElement} | null} */
 let held = null;
@@ -33,7 +35,8 @@ function update() {
   connect.disabled = isBusy;
   connect.textContent = isBusy ? 'Connecting\u2026' : link.isOpen ? 'Disconnect' : 'Connect robot';
   connect.classList.toggle('on', link.isOpen);
-  showAll.hidden = isBusy || link.isOpen;
+  showAll.hidden = isBusy || link.isOpen || !Link.hasBle;
+  useSerial.hidden = isBusy || link.isOpen || !Link.hasSerial || !Link.hasBle;
   $('remote').classList.toggle('off', !link.isOpen);
 }
 
@@ -118,40 +121,42 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) letGo();
 });
 
-/** @param {boolean} all */
-async function open(all) {
+/** @param {import('./link.js').Way} way */
+async function open(way) {
   isBusy = true;
   update();
   say('Choose the robot in the list');
   try {
-    if (await link.connect(all)) {
+    if (await link.connect(way)) {
       if (mayWalk) await send(STOP);
       mayWalk = false;
-      say('Connected');
+      say(link.name ? `Connected to ${link.name}` : 'Connected');
     } else {
       say('No robot chosen');
     }
-  } catch {
-    say('Could not connect. Check that the robot is on and no other phone or computer is using it', true);
+  } catch (error) {
+    if (error instanceof NoServiceError) say('This device does not take robot commands. Choose another one', true);
+    else say('Could not connect. Check that the robot is on and no other phone or computer is using it', true);
   }
   isBusy = false;
   update();
 }
 
 connect.addEventListener('click', async () => {
-  if (!link.isOpen) return open(false);
+  if (!link.isOpen) return open(Link.hasBle ? 'robot' : 'serial');
   letGo();
   await link.close();
   say('Disconnected');
   update();
 });
-showAll.addEventListener('click', () => open(true));
+showAll.addEventListener('click', () => open('all'));
+useSerial.addEventListener('click', () => open('serial'));
 
 update();
 if (!window.isSecureContext) {
-  connect.disabled = showAll.disabled = true;
+  connect.disabled = showAll.disabled = useSerial.disabled = true;
   say('Open this page with https, or on this computer with localhost', true);
-} else if (!Link.isSupported) {
-  connect.disabled = showAll.disabled = true;
-  say('This browser cannot reach the robot. Use Chrome on Android, Windows or Mac', true);
+} else if (!Link.hasBle && !Link.hasSerial) {
+  connect.disabled = showAll.disabled = useSerial.disabled = true;
+  say('This browser cannot reach the robot. Use Chrome, or Bluefy on iPhone', true);
 }

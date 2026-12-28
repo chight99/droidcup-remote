@@ -1,17 +1,17 @@
 // @ts-check
-// Bluetooth link to the robot through the HC-06 module, with the Web Serial API of Chrome.
-
-const BAUD = 115200;
-/** Bluetooth service "serial port", offered by the HC-06. */
-const SERIAL_PORT_SERVICE = '00001101-0000-1000-8000-00805f9b34fb';
+// The Bluetooth link to the robot, by either of the two kinds of Bluetooth.
+import * as ble from './ble.js';
+import * as serial from './serial.js';
+/** @typedef {{name: string, send: (bytes: Uint8Array) => Promise<void>, close: () => Promise<void>}} Connection */
+/** robot = Bluetooth LE, robots only; all = Bluetooth LE, every device; serial = classic Bluetooth
+ * @typedef {'robot' | 'all' | 'serial'} Way */
 
 export class Link {
-  /** @type {any} */
-  #port = null;
-  /** @type {any} */
-  #writer = null;
-  /** @type {any} */
-  #reader = null;
+  static hasBle = ble.isSupported();
+  static hasSerial = serial.isSupported();
+
+  /** @type {Connection | null} */
+  #connection = null;
   #onLost;
 
   /** @param {() => void} onLost called when the link breaks by itself */
@@ -19,65 +19,47 @@ export class Link {
     this.#onLost = onLost;
   }
 
-  static get isSupported() {
-    return 'serial' in navigator;
+  get isOpen() {
+    return this.#connection !== null;
   }
 
-  get isOpen() {
-    return this.#writer !== null;
+  get name() {
+    return this.#connection?.name ?? '';
   }
 
   /**
-   * Let the user choose a robot, then connect.
-   * @param {boolean} showAll list every serial port, not only Bluetooth ones
-   * @returns {Promise<boolean>} false = nothing was chosen
+   * @param {Way} way
+   * @returns {Promise<boolean>} false = the user chose nothing
    */
-  async connect(showAll) {
-    const { serial } = /** @type {any} */ (navigator);
-    const filters = showAll ? [] : [{ bluetoothServiceClassId: SERIAL_PORT_SERVICE }];
-    let port;
+  async connect(way) {
+    let isLost = false;
+    const lost = () => {
+      isLost = true;
+      if (!this.#connection) return;
+      this.#connection = null;
+      this.#onLost();
+    };
+    /** @type {Connection} */
+    let connection;
     try {
-      port = await serial.requestPort({ filters });
+      connection = await (way === 'serial' ? serial.connect(lost) : ble.connect(way === 'all', lost));
     } catch (error) {
-      if (/** @type {Error} */ (error).name === 'NotFoundError') return false;
+      if (error instanceof Error && error.name === 'NotFoundError') return false;
       throw error;
     }
-    await port.open({ baudRate: BAUD });
-    this.#port = port;
-    this.#writer = port.writable.getWriter();
-    this.#watch(port);
+    if (isLost) throw new Error('lost');
+    this.#connection = connection;
     return true;
-  }
-
-  /** Reading is how a broken link is noticed. The robot itself does not answer over Bluetooth. */
-  async #watch(/** @type {any} */ port) {
-    try {
-      this.#reader = port.readable.getReader();
-      while (!(await this.#reader.read()).done);
-    } catch {
-      // The link broke; handled below.
-    }
-    if (this.#port !== port) return; // closed on purpose
-    await this.close();
-    this.#onLost();
   }
 
   /** @param {string} command */
   async send(command) {
-    await this.#writer?.write(new TextEncoder().encode(command));
+    await this.#connection?.send(new TextEncoder().encode(command));
   }
 
   async close() {
-    const [port, writer, reader] = [this.#port, this.#writer, this.#reader];
-    this.#port = this.#writer = this.#reader = null;
-    try {
-      await reader?.cancel();
-      reader?.releaseLock();
-      await writer?.close();
-      writer?.releaseLock();
-      await port?.close();
-    } catch {
-      // Already gone.
-    }
+    const connection = this.#connection;
+    this.#connection = null;
+    await connection?.close();
   }
 }
