@@ -4,7 +4,8 @@
 /**
  * press = sent when the button goes down
  * release = sent when it goes up; only for buttons that are held to keep walking
- * @typedef {{id: string, label: string, action: string, press: string, release?: string}} Key
+ * program = plays what the Droidcup IDE uploaded to this button; only for 1–9
+ * @typedef {{id: string, label: string, action: string, press: string, release?: string, program?: string}} Key
  */
 
 /** Factory motion n. times = 0 repeats until the next command. */
@@ -13,6 +14,16 @@ const motion = (/** @type {number} */ n, times = 1) => `$DKT:${n},${times}!`;
 /** Half squat: how the robot stops walking. */
 export const STOP = motion(5);
 const walk = (/** @type {number} */ n) => ({ press: motion(n, 0), release: STOP });
+
+/**
+ * Every digit button has its own 64 steps in the robot's memory, the same place that the infrared
+ * remote plays. The robot cannot tell how many are used, so all are played; unused ones do nothing.
+ * Keep in step with DIGIT_BASE and DIGIT_SLOT_SIZE in robot/remote.js of the Droidcup IDE.
+ */
+const program = (/** @type {number} */ digit) => {
+  const first = 1472 + (digit - 1) * 64;
+  return `$DGT:${first}-${first + 63},1!`;
+};
 
 /** Left to right, top to bottom. @type {Key[]} */
 export const KEYS = [
@@ -28,13 +39,13 @@ export const KEYS = [
   { id: 'n0', label: '0', action: 'Come here', press: motion(24) },
   { id: 'minus', label: '\u2212', action: 'Walk backward', ...walk(10) },
   { id: 'ok', label: 'OK', action: 'Go away', press: motion(25) },
-  { id: 'n1', label: '1', action: 'Salute', press: motion(4) },
-  { id: 'n2', label: '2', action: 'Thank you', press: motion(3) },
-  { id: 'n3', label: '3', action: 'Blow a kiss', press: motion(19) },
-  { id: 'n4', label: '4', action: 'Show-off dance', press: motion(18) },
-  { id: 'n5', label: '5', action: 'Roar at the sky', press: motion(21) },
-  { id: 'n6', label: '6', action: 'Spread wings', press: motion(20) },
-  { id: 'n7', label: '7', action: 'Rabbit dance', press: motion(26) },
-  { id: 'n8', label: '8', action: 'Little Apple dance', press: motion(27) },
-  { id: 'n9', label: '9', action: 'Sakura dance', press: motion(28) },
+  { id: 'n1', label: '1', action: 'Salute', press: motion(4), program: program(1) },
+  { id: 'n2', label: '2', action: 'Thank you', press: motion(3), program: program(2) },
+  { id: 'n3', label: '3', action: 'Blow a kiss', press: motion(19), program: program(3) },
+  { id: 'n4', label: '4', action: 'Show-off dance', press: motion(18), program: program(4) },
+  { id: 'n5', label: '5', action: 'Roar at the sky', press: motion(21), program: program(5) },
+  { id: 'n6', label: '6', action: 'Spread wings', press: motion(20), program: program(6) },
+  { id: 'n7', label: '7', action: 'Rabbit dance', press: motion(26), program: program(7) },
+  { id: 'n8', label: '8', action: 'Little Apple dance', press: motion(27), program: program(8) },
+  { id: 'n9', label: '9', action: 'Sakura dance', press: motion(28), program: program(9) },
 ];

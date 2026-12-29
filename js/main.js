@@ -17,6 +17,15 @@ let held = null;
 let mayWalk = false;
 let isBusy = false;
 
+const MODE = 'digits';
+/** Buttons 1–9 play the programs uploaded with the IDE instead of the factory motions. */
+let playsPrograms = false;
+try {
+  playsPrograms = localStorage.getItem(MODE) === 'programs';
+} catch {
+  // no storage: start with the factory motions
+}
+
 const link = new Link(() => {
   if (held) mayWalk = true;
   letGo(false);
@@ -40,6 +49,37 @@ function update() {
   $('remote').classList.toggle('off', !link.isOpen);
 }
 
+/** What a button does now. @param {Key} key */
+function meaning(key) {
+  if (playsPrograms && key.program) return { action: `Your program ${key.label}`, press: key.program };
+  return { action: key.action, press: key.press };
+}
+
+/** Show what the buttons do now. */
+function label() {
+  $('factory').setAttribute('aria-pressed', String(!playsPrograms));
+  $('programs').setAttribute('aria-pressed', String(playsPrograms));
+  $('remote').classList.toggle('programs', playsPrograms);
+  for (const key of KEYS) {
+    const element = $(`key-${key.id}`);
+    const { action } = meaning(key);
+    element.title = key.release ? `${action} (hold)` : action;
+    element.setAttribute('aria-label', `${key.label}: ${element.title}`);
+  }
+}
+
+/** @param {boolean} on */
+function setPrograms(on) {
+  playsPrograms = on;
+  try {
+    localStorage.setItem(MODE, on ? 'programs' : 'factory');
+  } catch {
+    // no storage: remembered until the page is closed
+  }
+  label();
+  say(on ? 'Buttons 1\u20139 play the programs you uploaded' : 'Buttons 1\u20139 play factory motions');
+}
+
 /** @param {string} command */
 async function send(command) {
   try {
@@ -60,11 +100,12 @@ function press(key, element) {
     if (key.press === STOP) letGo();
     return;
   }
+  const { action, press: command } = meaning(key);
   element.classList.add('down');
-  say(key.action);
+  say(action);
   if (key.release) held = { key, element };
   else setTimeout(() => element.classList.remove('down'), 150);
-  send(key.press);
+  send(command);
 }
 
 /** Stop walking. @param {boolean} [tellRobot] */
@@ -84,8 +125,6 @@ for (const [i, key] of KEYS.entries()) {
   element.className = 'key';
   element.type = 'button';
   element.style.gridArea = `${Math.floor(i / 3) + 1} / ${(i % 3) + 1}`;
-  element.title = key.release ? `${key.action} (hold)` : key.action;
-  element.setAttribute('aria-label', `${key.label}: ${element.title}`);
   if (ICONS[key.id]) element.innerHTML = ICONS[key.id];
   else element.textContent = key.label;
 
@@ -111,8 +150,12 @@ for (const [i, key] of KEYS.entries()) {
     if (isPressKey(event)) up();
   });
   element.addEventListener('contextmenu', event => event.preventDefault());
+  if (key.program) element.classList.add('digit');
   $('keys').append(element);
 }
+label();
+$('factory').addEventListener('click', () => setPrograms(false));
+$('programs').addEventListener('click', () => setPrograms(true));
 
 // Never keep walking when the page is out of sight.
 window.addEventListener('blur', () => letGo());
