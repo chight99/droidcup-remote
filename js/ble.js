@@ -1,6 +1,5 @@
 // @ts-check
-// Bluetooth LE link (Web Bluetooth). No pairing is needed. This is the kind of Bluetooth that the
-// factory phone app uses.
+// Bluetooth LE link (Web Bluetooth). No pairing is needed.
 
 /** Names a robot can have in the list. */
 const NAMES = ['droid', 'Droid', 'DROID', 'HC-'];
